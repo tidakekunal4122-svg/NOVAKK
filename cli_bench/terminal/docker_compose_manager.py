@@ -4,13 +4,28 @@ import subprocess
 import tarfile
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Generator
-
-import docker
-import docker.errors
-from docker.models.containers import Container
+from typing import Generator, TYPE_CHECKING, Protocol
 
 from cli_bench.utils.logger import logger
+
+
+class _ContainerProtocol(Protocol):
+    def exec_run(self, *args, **kwargs):
+        ...
+
+    def put_archive(self, *args, **kwargs):
+        ...
+
+    @property
+    def attrs(self) -> dict:
+        ...
+
+
+if TYPE_CHECKING:
+    from docker.models.containers import Container
+else:
+    class Container(_ContainerProtocol):
+        pass
 
 
 class DockerComposeManager:
@@ -27,7 +42,6 @@ class DockerComposeManager:
         cleanup: bool = False,
         logs_path: Path | None = None,
     ):
-        self._client = docker.from_env()
         self._agent_container_name = agent_container_name
         self._docker_name_prefix = docker_name_prefix
         self._docker_compose_path = docker_compose_path
@@ -37,6 +51,12 @@ class DockerComposeManager:
         self._logs_path = logs_path
 
         self._logger = logger.getChild(__name__)
+
+        import docker
+
+        self._docker = docker
+        self._docker_errors = docker.errors
+        self._client = docker.from_env()
 
     def _run_docker_compose_command(
         self, command: list[str]
