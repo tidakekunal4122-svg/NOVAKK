@@ -1,11 +1,26 @@
 import re
 import time
 from pathlib import Path
-
-from docker.models.containers import Container
+from typing import TYPE_CHECKING, Protocol
 
 from cli_bench.terminal.docker_compose_manager import DockerComposeManager
 from cli_bench.utils.logger import logger
+
+
+class _ContainerProtocol(Protocol):
+    def exec_run(self, *args, **kwargs):
+        ...
+
+    @property
+    def attrs(self) -> dict:
+        ...
+
+
+if TYPE_CHECKING:
+    from docker.models.containers import Container
+else:
+    class Container(_ContainerProtocol):
+        pass
 
 
 class TmuxSession:
