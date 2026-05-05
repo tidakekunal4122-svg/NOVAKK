@@ -1,0 +1,11 @@
+{
+  "name": "user_event",
+  "version": 1,
+  "fields": [
+    {"name": "user_id", "dtype": "string", "nullable": false},
+    {"name": "event_type", "dtype": "string", "nullable": false},
+    {"name": "timestamp", "dtype": "datetime", "nullable": false},
+    {"name": "amount", "dtype": "float", "nullable": true},
+    {"name": "metadata", "dtype": "string", "nullable": true}
+  ]
+}

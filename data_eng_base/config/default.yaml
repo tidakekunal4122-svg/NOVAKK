@@ -1,0 +1,60 @@
+# Default Pipeline Configuration
+
+pipeline:
+  name: default_pipeline
+  parallelism: 4
+  checkpoint_interval: 60
+  batch_size: 1000
+  max_retries: 3
+  retry_delay: 1.0
+
+sources:
+  kafka:
+    brokers: ["localhost:9092"]
+    consumer_group: "datastream-default"
+    auto_offset_reset: "earliest"
+    
+  s3:
+    bucket: "data-lake"
+    prefix: "raw/"
+    aws_region: "us-east-1"
+    
+  postgres:
+    host: "localhost"
+    port: 5432
+    database: "analytics"
+    user: "reader"
+
+processors:
+  transform:
+    batch_size: 1000
+    
+  aggregate:
+    group_by: ["user_id"]
+    aggregations:
+      total_amount: ["sum", "amount"]
+      event_count: ["count", "*"]
+      
+  window:
+    window_size: 60
+    slide_interval: 10
+    operation: "count"
+
+sinks:
+  parquet:
+    path: "/data/lake/output"
+    partition_by: ["date", "hour"]
+    compression: "snappy"
+    
+  warehouse:
+    warehouse_type: "mock"
+    table: "processed_events"
+    batch_size: 1000
+    
+  kafka:
+    topic: "processed-events"
+    brokers: ["localhost:9092"]
+
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
